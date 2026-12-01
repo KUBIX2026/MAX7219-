@@ -184,36 +184,57 @@ Tras encender el sistema, configura **cada chip**. Para ello, repite la misma pa
 Guarda el patrón de cada indicador como ocho grupos de cuatro bytes: `bitmap[posición][módulo]`. La correspondencia entre el índice de módulo y su ubicación visible se determina en la prueba de montaje.
 
 ```mermaid
-graph TD
-    %% Parte 1: configuración
-    INICIO(["INICIO<br>(reset de la FPGA)"]) --> IDX0["idx = 0"]
-    IDX0 --> CFG["SR = ROM_CFG[idx]<br>(dir, dato) x 4"]
-    CFG --> SPI1[["Enviar SR por SPI<br>(64 bits)"]]
-    SPI1 --> CHKIDX{"idx == 4?"}
-    CHKIDX -- No --> INCIDX["idx = idx + 1"]
-    INCIDX --> CFG
+flowchart TD
+    classDef inicio fill:#d1fae5,stroke:#059669,stroke-width:2px,color:#064e3b
+    classDef bloque fill:#ffffff,stroke:#374151,stroke-width:1.5px,color:#111827
+    classDef rombo fill:#fff3cd,stroke:#d97706,stroke-width:2px,color:#1f2937
 
-    %% Espera del evento
-    CHKIDX -- Sí --> ESPERA{"new_data == 1?"}
-    ESPERA -- No --> ESPERA
+    START(["INICIO (Reset FPGA)"]) --> INIT["S_RESET<br/>busy=1, CS=1<br/>idx=0, mode=SCORE"]
 
-    %% Parte 2: traducir el evento y preparar el framebuffer
-    ESPERA -- Sí --> CAPT["Capturar entradas<br>(event_id, valor)"]
-    CAPT --> TRAD["{tipo, img_id} = ROM_EVT[event_id]"]
-    TRAD --> ADDR0["addr = 0"]
-    ADDR0 --> COPIA["FB[addr] = (tipo == IMAGEN) ?<br>ROM_IMG[img_id, addr] :<br>ROM_FONT[valor[chip], fila]"]
-    COPIA --> CHKADDR{"addr == 31?"}
-    CHKADDR -- No --> INCADDR["addr = addr + 1"]
-    INCADDR --> COPIA
+    %% ---------- Configuración ----------
+    INIT --> CFG_LOAD["S_CFG_LOAD<br/>busy=1, CS=1<br/>tx_shift={4{ROM_CFG[idx]}}<br/>bit_cnt=63"]
+    CFG_LOAD --> CFG_TX["S_CFG_TX<br/>busy=1, CS=0<br/>envía 64 bits por SPI"]
+    CFG_TX --> CHK_SPI_CFG{"¿spi_done?<br/>(bit_cnt == 0)"}
+    CHK_SPI_CFG -->|No| CFG_TX
+    CHK_SPI_CFG -->|Sí| CFG_LATCH["S_CFG_LATCH<br/>busy=1, CS=1<br/>fija trama e idx++"]
+    CFG_LATCH --> CHK_IDX{"¿idx == 5?"}
+    CHK_IDX -->|No| CFG_LOAD
+    CHK_IDX -->|Sí| BUILD_SCORE
 
-    %% Parte 3: enviar el framebuffer
-    CHKADDR -- Sí --> FILA0["fila = 0"]
-    FILA0 --> ARMAR["SR = {0000, fila+1, FB[chip, fila]}<br>para los 4 chips"]
-    ARMAR --> SPI2[["Enviar SR por SPI<br>(64 bits)"]]
-    SPI2 --> CHKFILA{"fila == 7?"}
-    CHKFILA -- No --> INCFILA["fila = fila + 1"]
-    INCFILA --> ARMAR
-    CHKFILA -- Sí --> ESPERA
+    %% ---------- Armado del framebuffer ----------
+    BUILD_SCORE["S_BUILD_SCORE<br/>busy=1, CS=1<br/>mode=SCORE<br/>FB ← dígitos de score_reg<br/>row=0"] --> ROW_PACK
+    BUILD_EVENT["S_BUILD_EVENT<br/>busy=1, CS=1<br/>mode=EVENT<br/>FB ← ROM_IMG[img_id]<br/>timer=0, row=0"] --> ROW_PACK
+
+    %% ---------- Refresco ----------
+    ROW_PACK["S_ROW_PACK<br/>busy=1, CS=1<br/>arma 64 bits fila row+1<br/>bit_cnt=63"] --> ROW_TX
+    ROW_TX["S_ROW_TX<br/>busy=1, CS=0<br/>envía 64 bits por SPI"]
+    ROW_TX --> CHK_SPI_ROW{"¿spi_done?<br/>(bit_cnt == 0)"}
+    CHK_SPI_ROW -->|No| ROW_TX
+    CHK_SPI_ROW -->|Sí| ROW_LATCH
+    ROW_LATCH["S_ROW_LATCH<br/>busy=1, CS=1<br/>fila visible en matriz"] --> CHK_ROW{"¿row == 7?"}
+
+    CHK_ROW -->|No| INC_ROW["row = row + 1"] --> ROW_PACK
+    CHK_ROW -->|Sí| CHK_MODE{"¿mode == EVENT?"}
+
+    %% ---------- Visualización ----------
+    CHK_MODE -->|No| SHOW_SCORE["S_SHOW_SCORE<br/>busy=0, CS=1<br/>muestra puntaje"]
+    SHOW_SCORE --> CHK_VAL_SCORE{"¿valid == 1?"}
+    CHK_VAL_SCORE -->|No| SHOW_SCORE
+    CHK_VAL_SCORE -->|Sí| CAPTURE
+
+    CHK_MODE -->|Sí| SHOW_EVENT["S_SHOW_EVENT<br/>busy=0, CS=1<br/>muestra evento, timer++ en tick"]
+    SHOW_EVENT --> CHK_VAL_EVT{"¿valid == 1?"}
+    CHK_VAL_EVT -->|Sí| CAPTURE
+    CHK_VAL_EVT -->|No| CHK_TIMER{"¿timer == T_EVT?"}
+    CHK_TIMER -->|No| SHOW_EVENT
+    CHK_TIMER -->|Sí| BUILD_SCORE
+    %% ---------- Captura ----------
+    CAPTURE["S_CAPTURE<br/>busy=1, CS=1<br/>guarda score, event_id e img_id"] --> CHK_EVT{"¿event_id == 0?"}
+    CHK_EVT -->|Sí| BUILD_SCORE
+    CHK_EVT -->|No| BUILD_EVENT
+
+    class START inicio
+    class 
 ```
 La limpieza requiere escribir `0x00` en **los ocho registros de cada módulo**. Subir `LOAD` no borra ni alterna por sí solo los LED. Para evitar esperas bloqueantes, un sistema que atienda otras tareas puede alternar el bitmap y la pantalla vacía con un temporizador de 500 ms.
 
