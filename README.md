@@ -228,15 +228,18 @@ flowchart TD
     CHK_VAL_EVT -->|No| CHK_TIMER{"¿timer == T_EVT?"}
     CHK_TIMER -->|No| SHOW_EVENT
     CHK_TIMER -->|Sí| BUILD_SCORE
+
     %% ---------- Captura ----------
     CAPTURE["S_CAPTURE<br/>busy=1, CS=1<br/>guarda score, event_id e img_id"] --> CHK_EVT{"¿event_id == 0?"}
     CHK_EVT -->|Sí| BUILD_SCORE
     CHK_EVT -->|No| BUILD_EVENT
 
     class START inicio
-    class 
+    class INIT,CFG_LOAD,CFG_TX,CFG_LATCH,BUILD_SCORE,BUILD_EVENT,ROW_PACK,ROW_TX,ROW_LATCH,INC_ROW,SHOW_SCORE,SHOW_EVENT,CAPTURE bloque
+    class CHK_SPI_CFG,CHK_IDX,CHK_SPI_ROW,CHK_ROW,CHK_MODE,CHK_VAL_SCORE,CHK_VAL_EVT,CHK_TIMER,CHK_EVT rombo
+
 ```
-La limpieza requiere escribir `0x00` en **los ocho registros de cada módulo**. Subir `LOAD` no borra ni alterna por sí solo los LED. Para evitar esperas bloqueantes, un sistema que atienda otras tareas puede alternar el bitmap y la pantalla vacía con un temporizador de 500 ms.
+
 
 ## 7. Ejemplo de implementación
 
