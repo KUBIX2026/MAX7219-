@@ -1,0 +1,27 @@
+VCD info: dumpfile peripheral_max7219_TB.vcd opened for output.
+PASS frame 0 bits=64 data=0c000c000c000c00
+PASS frame 1 bits=64 data=0f000f000f000f00
+PASS frame 2 bits=64 data=0900090009000900
+PASS frame 3 bits=64 data=0b070b070b070b07
+PASS frame 4 bits=64 data=0a040a040a040a04
+PASS frame 5 bits=64 data=0100010001000100
+PASS frame 6 bits=64 data=0200020002000200
+PASS frame 7 bits=64 data=0300030003000300
+PASS frame 8 bits=64 data=0400040004000400
+PASS frame 9 bits=64 data=0500050005000500
+PASS frame 10 bits=64 data=0600060006000600
+PASS frame 11 bits=64 data=0700070007000700
+PASS frame 12 bits=64 data=0800080008000800
+PASS frame 13 bits=64 data=0c010c010c010c01
+PASS frame 14 bits=64 data=01aa01550181017e
+PASS frame 15 bits=64 data=02ff020002180224
+PASS frame 16 bits=64 data=0181014201240118
+PASS frame 17 bits=64 data=0281024202240218
+PASS frame 18 bits=64 data=0381034203240318
+PASS frame 19 bits=64 data=0481044204240418
+PASS frame 20 bits=64 data=0581054205240518
+PASS frame 21 bits=64 data=0681064206240618
+PASS frame 22 bits=64 data=0781074207240718
+PASS frame 23 bits=64 data=0881084208240818
+PASS all 24 frames (1536 bits): init, MMIO, full image
+../simulaciones/testbench/peripheral_max7219_TB.v:64: $finish called at 309190000 (1ps)
