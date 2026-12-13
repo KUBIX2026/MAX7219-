@@ -207,3 +207,6 @@ de desarrollo se conservan en:
 
 Equipo MAX7219 — KUBIX.
 
+## 12. Documentación técnica
+
+[Consultar documentación técnica](docs/README.md)
