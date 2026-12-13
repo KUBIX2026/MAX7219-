@@ -115,15 +115,15 @@ graph LR
 
 
 
-### Diagrama de bloques
-
-[Carpeta del diagrama de bloques](diagramas/bloques/)
-
-Pendiente de incorporar el diagrama definitivo.
-
 ### Diagrama de flujo
 
 ![Carpeta del diagrama de flujo](diagramas/flujo/)
+
+Pendiente de incorporar el diagrama definitivo.
+
+### Diagrama de bloques
+
+[Carpeta del diagrama de bloques](diagramas/bloques/)
 
 Pendiente de incorporar el diagrama definitivo.
 
