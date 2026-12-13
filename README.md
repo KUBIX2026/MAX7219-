@@ -34,7 +34,7 @@ Este sistema de visualización está diseñado para mostrar información dinámi
 | Dirección MMIO | 0x004A0000 |
 | FPGA objetivo | Tang Nano 9K |
 
-![Conexión del microcontrolador al MAX7219](docs/assets/conexion-spi.png)
+![Conexión del microcontrolador al MAX7219](diagramas/temporizacion/conexion-spi.png)
 
 | Señal del controlador | Pin del primer MAX7219 | Función |
 | --- | --- | --- |
