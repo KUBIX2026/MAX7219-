@@ -114,7 +114,7 @@ El diseño implementa tres máquinas de estados:
 
 ### Diagramas de temporización
 
-[Diagramas de temporización SPI](diagramas/temporizacion/)
+[Diagramas de temporización SPI](diagramas/temporizacion/arquitectura-fpga-max7219.png)
 
 ## 3. Implementación RTL
 
