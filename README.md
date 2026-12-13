@@ -11,6 +11,13 @@ niveles, mensajes y eventos de los videojuegos.
 
 ## 1. Especificaciones técnicas
 
+
+
+# 1. Introducción y Especificaciones del Hardware
+
+Este sistema de visualización está diseñado para mostrar información dinámica y telemetría de juegos en tiempo real (marcador y animaciones de "GOL!" en Pong, barras de combustible y estado en juegos de carreras). La pantalla consiste en **cuatro módulos de matriz LED de 8 × 8 encadenados en cascada** (resolución total de 32 × 8 píxeles, monocromática en color rojo), controlados centralmente por el circuito integrado **MAX7219** mediante un bus serie síncrono.
+
+
 | Parámetro | Especificación |
 |---|---|
 | Resolución | 8 × 32 píxeles |
@@ -20,11 +27,26 @@ niveles, mensajes y eventos de los videojuegos.
 | Reloj del sistema | 27 MHz |
 | Frecuencia SPI nominal | 1,35 MHz |
 | Trama de transmisión | 64 bits |
+| Consumo maximo de corriente | 320 mA – 1 A |
 | Lenguaje HDL | Verilog |
 | Software | C |
 | Procesador de integración | FemtoRV32 |
 | Dirección MMIO | 0x004A0000 |
 | FPGA objetivo | Tang Nano 9K |
+
+![Conexión del microcontrolador al MAX7219](docs/assets/conexion-spi.png)
+
+| Señal del controlador | Pin del primer MAX7219 | Función |
+| --- | --- | --- |
+| `MOSI` | `DIN` | Datos de entrada, bit más significativo primero. |
+| `SCK` | `CLK` | Reloj; el chip toma `DIN` en el flanco ascendente. |
+| GPIO de salida | `CS` / `LOAD` | En bajo se desplazan bits; el flanco ascendente carga los registros. |
+| Alimentación | `VCC`, `GND` | Alimentación y tierra común según el módulo utilizado. |
+
+`DOUT` del primer chip se conecta a `DIN` del siguiente. `CLK` y `CS/LOAD` se distribuyen a todos los chips. No se conecta `MISO` porque el MAX7219 no devuelve datos. 
+> **Nota sobre niveles de voltaje (3.3V vs 5V)**
+
+---
 
 ## 2. Arquitectura del sistema
 
