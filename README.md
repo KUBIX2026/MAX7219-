@@ -9,6 +9,8 @@ monocromática de 8 × 32 píxeles, utilizada como pantalla
 auxiliar de la consola KUBIX para visualizar marcadores,
 niveles, mensajes y eventos de los videojuegos.
 
+![Conexión del microcontrolador al MAX7219](diagramas/temporizacion/matriz_sim.png)
+
 
 # 1. Introducción y Especificaciones del Hardware
 
@@ -92,15 +94,13 @@ graph LR
 
 # Comando de 16 bits y registros
 
-![Formato del frame de 16 bits del MAX7219](docs/assets/frame-16-bits.png)
+![Formato del frame de 16 bits del MAX7219](diagramas/temporizacion/frame-16-bits.png)
 
 | Bits | Contenido |
 | --- | --- |
 | `D15–D12` | Sin uso (*don't care*); normalmente se envían como `0000`. |
 | `D11–D8` | Dirección de registro (4 bits). |
 | `D7–D0` | Dato de 8 bits. |
-
-Por comodidad se envían **dos bytes**: primero la dirección `0x0R`, después el dato `0xVV`. Por ejemplo, `0x01 0xA0` escribe `10100000₂` en el registro de dígito 1. Los registros 1 a 8 controlan las ocho posiciones de barrido; con `decode mode = 0`, cada bit del dato enciende o apaga un LED de esa posición. Según el módulo, esa posición puede verse como fila o columna.
 
 | Dirección | Registro | Uso |
 | --- | --- | --- |
@@ -279,31 +279,3 @@ sintetizada correctamente.
 La simulación funcional de la última versión del SOC,
 la asignación de pines y la validación física conjunta
 se encuentran pendientes.
-
-## 9. Estado del desarrollo
-
-- [x] Diseño RTL.
-- [x] Interfaz MMIO.
-- [x] Inicialización automática.
-- [x] Transmisión SPI.
-- [x] Biblioteca C.
-- [x] Simulación funcional.
-- [x] Simulación post-síntesis.
-- [x] Síntesis del SOC con el periférico.
-- [ ] Incorporación de los diagramas definitivos.
-- [ ] Validación física conjunta.
-
-## 10. Histórico del proyecto
-
-Las versiones preliminares, planificación y documentos
-de desarrollo se conservan en:
-
-[Histórico del proyecto](historico/version_preliminar/)
-
-## 11. Integrantes
-
-Equipo MAX7219 — KUBIX.
-
-## 12. Documentación técnica
-
-[Consultar documentación técnica](docs/README.md)
