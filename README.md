@@ -90,6 +90,31 @@ graph LR
 | `GND` | `GND` | `GND` | `GND` | Salida/Ref | Tierra común de todo el sistema. |
 
 
+# Comando de 16 bits y registros
+
+![Formato del frame de 16 bits del MAX7219](docs/assets/frame-16-bits.png)
+
+| Bits | Contenido |
+| --- | --- |
+| `D15–D12` | Sin uso (*don't care*); normalmente se envían como `0000`. |
+| `D11–D8` | Dirección de registro (4 bits). |
+| `D7–D0` | Dato de 8 bits. |
+
+Por comodidad se envían **dos bytes**: primero la dirección `0x0R`, después el dato `0xVV`. Por ejemplo, `0x01 0xA0` escribe `10100000₂` en el registro de dígito 1. Los registros 1 a 8 controlan las ocho posiciones de barrido; con `decode mode = 0`, cada bit del dato enciende o apaga un LED de esa posición. Según el módulo, esa posición puede verse como fila o columna.
+
+| Dirección | Registro | Uso |
+| --- | --- | --- |
+| `0x00` | No-op | Mantiene sin cambios ese chip durante una transferencia en cascada. |
+| `0x01`–`0x08` | Digit 0–7 | Ocho grupos de LEDs en modo sin decodificación. |
+| `0x09` | Decode Mode | `0x00`: control directo de puntos. |
+| `0x0A` | Intensity | Brillo `0x00`–`0x0F`. |
+| `0x0B` | Scan Limit | `0x07`: ocho posiciones activas. |
+| `0x0C` | Shutdown | `0x00`: apagado; `0x01`: funcionamiento normal. |
+| `0x0F` | Display Test | `0x00`: prueba desactivada; `0x01`: todos los LED en prueba. |
+
+
+
+
 ### Diagrama de bloques
 
 [Carpeta del diagrama de bloques](diagramas/bloques/)
