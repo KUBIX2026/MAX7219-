@@ -98,7 +98,7 @@ Pendiente de incorporar el diagrama definitivo.
 
 ### Diagrama de flujo
 
-[Carpeta del diagrama de flujo](diagramas/flujo/)
+![Carpeta del diagrama de flujo](diagramas/flujo/)
 
 Pendiente de incorporar el diagrama definitivo.
 
@@ -110,11 +110,11 @@ El diseño implementa tres máquinas de estados:
 - Secuenciador de inicialización.
 - Controlador del periférico MMIO.
 
-[Diagramas de estados](diagramas/estados/)
+![Diagramas de estados](diagramas/estados/)
 
 ### Diagramas de temporización
 
-[Diagramas de temporización SPI](diagramas/temporizacion/arquitectura-fpga-max7219.png)
+![Diagramas de temporización SPI](diagramas/temporizacion/arquitectura-fpga-max7219.png)
 
 ## 3. Implementación RTL
 
