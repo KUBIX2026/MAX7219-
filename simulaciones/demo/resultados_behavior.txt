@@ -1,0 +1,10 @@
+PASS 1: INIT_DONE / BUSY / eight initial rows
+PASS 2: unchanged image, zero transmissions
+PASS 3: single pixel, only row 3 transmitted
+PASS 4: BUSY defers pending row without losing it
+PASS 5: GOAL remains visible at 999 ms; background updated
+PASS 6: GOAL expires at 1000 ms; updated background restored
+PASS 7: 32-bit millisecond counter wraparound
+PASS 8: persistent event, explicit clear and priority
+PASS 9: Road Fighter page switching at 2000 ms
+MAX7219 BEHAVIOR: 9/9 PASS (82 row transmissions)

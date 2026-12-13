@@ -148,6 +148,20 @@ Las pruebas verifican 14 tramas de inicialización,
 - [Resultados post-síntesis](simulaciones/post_sintesis/)
 - [Bancos de pruebas de integración](simulaciones/integracion_soc/)
 
+
+### Validación de la biblioteca C
+
+| Prueba | Resultado |
+|---|---|
+| Comportamiento de la biblioteca | 9/9 PASS |
+| Transmisiones de filas verificadas | 82 |
+| Demo gráfica | 208/208 PASS |
+| Imágenes verificadas | 26 |
+
+[Instrucciones para reproducir las pruebas](simulaciones/demo/README.md)
+
+![Catálogo gráfico MAX7219](simulaciones/demo/max7219_demo_catalogo_recibido.png)
+
 ## 7. Recursos de síntesis
 
 Resultados del periférico independiente mediante Yosys
