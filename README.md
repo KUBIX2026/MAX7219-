@@ -49,6 +49,47 @@ El periférico está compuesto por cuatro módulos RTL
 encargados de la inicialización, recepción de datos
 desde el procesador y transmisión hacia la matriz LED.
 
+## Diagrama de Caja Negra e Interfaz de Señales
+
+
+El controlador (FPGA) actúa como maestro del bus SPI. Dado que la lógica del controlador opera a 3.3 V (LVCMOS) y los módulos MAX7219 requieren un umbral de alto de al menos 3.5 V cuando se alimentan con 5.0 V, las señales se canalizan a través de un **conversor de niveles lógicos (Logic Level Shifter)**.
+
+El sistema de visualización se abstrae como un módulo de control donde la lógica del juego y las señales de alimentación entran al controlador, el cual procesa la información y la proyecta en la matriz física de $32 \times 8$ LEDs.
+
+```mermaid
+graph LR
+    subgraph Entradas ["Entradas del Sistema"]
+        E1["Eventos de Juego<br>(Score, GOL!, Gasolina, Marcha)"]
+        E2["Señales Control SPI<br>(CLK, CS/LOAD, DIN)"]
+        E3["Líneas de Alimentación<br>(3.3V, 5.0V, GND)"]
+    end
+
+    subgraph BlackBox ["MÓDULO CONTROLADOR MAX7219 (Caja Negra)"]
+        CB["Controlador SPI +<br> Level Shifter +<br> MAX7219"]
+    end
+
+    subgraph Salida ["Salida Física"]
+        S1["Matriz de LEDs Rojos<br>32 x 8 Píxeles (256 LEDs)"]
+    end
+
+    E1 -->|Indicadores juego| CB
+    E2 -->|Sincronización y Carga| CB
+    E3 -->|Energía| CB
+    CB -->|Matriz Dinámica| S1
+```
+
+## Interfaz y Conexión de Señales
+
+| Señal Controlador | Pin Shifter (IN) | Pin Shifter (OUT) | Pin Primer MAX7219 | Dirección | Función y Descripción |
+| --- | --- | --- | --- | --- | --- |
+| `MOSI` | `A1` (3.3 V) | `B1` (5.0 V) | `DIN` | Entrada | Datos serie enviados bit a bit, MSB primero. |
+| `SCK` | `A2` (3.3 V) | `B2` (5.0 V) | `CLK` | Entrada | Reloj serie. Captura `DIN` en flanco de subida. |
+| `GPIO_CS` | `A3` (3.3 V) | `B3` (5.0 V) | `CS` / `LOAD` | Entrada | Habilita carga. En alto transfiere el registro al display. |
+| `+3.3V` | `VCCA` | -- | -- | Alimentación | Referencia lógica del lado del controlador. |
+| `+5.0V` | `VCCB` | -- | `VCC` | Alimentación | Alimentación principal de los MAX7219 y matriz de LEDs. |
+| `GND` | `GND` | `GND` | `GND` | Salida/Ref | Tierra común de todo el sistema. |
+
+
 ### Diagrama de bloques
 
 [Carpeta del diagrama de bloques](diagramas/bloques/)
