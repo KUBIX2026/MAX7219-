@@ -9,9 +9,6 @@ monocromática de 8 × 32 píxeles, utilizada como pantalla
 auxiliar de la consola KUBIX para visualizar marcadores,
 niveles, mensajes y eventos de los videojuegos.
 
-## 1. Especificaciones técnicas
-
-
 
 # 1. Introducción y Especificaciones del Hardware
 
@@ -44,9 +41,7 @@ Este sistema de visualización está diseñado para mostrar información dinámi
 | Alimentación | `VCC`, `GND` | Alimentación y tierra común según el módulo utilizado. |
 
 `DOUT` del primer chip se conecta a `DIN` del siguiente. `CLK` y `CS/LOAD` se distribuyen a todos los chips. No se conecta `MISO` porque el MAX7219 no devuelve datos. 
-> **Nota sobre niveles de voltaje (3.3V vs 5V)**
 
----
 
 ## 2. Arquitectura del sistema
 
