@@ -113,29 +113,137 @@ graph LR
 | `0x0F` | Display Test | `0x00`: prueba desactivada; `0x01`: todos los LED en prueba. |
 
 
+## Diseño del controlador
+
+El periférico está formado por cuatro módulos:
+
+- **CONTROL MMIO** (dentro de `peripheral_max7219.v`): recibe las órdenes del procesador y decide qué trama llega al transmisor.
+- **SECUENCIADOR:** después del reset envía automáticamente los 14 comandos de inicialización de los MAX7219.
+- **TX_SPI:** transmite cada trama de 64 bits bit a bit por `SDOUT`, sincronizada con `SCLK` y controlando `CS`.
+- **BIT_TICK_GEN:** genera el pulso `+bit` (`BIT_TICK` en el código), que marca el ritmo de la transmisión.
+
+<img src="diagramas/bloques/Bloques.png" width="900" alt="Diagrama de bloques general del periférico MAX7219">
+
+**Funcionamiento:**
+
+1. Al encender, el CONTROL MMIO está en `INIT` y deja que el SECUENCIADOR use el TX_SPI para enviar los 14 comandos de inicialización.
+2. Cuando el SECUENCIADOR termina, activa `DONE_SEQ` y el CONTROL MMIO pasa a `IDLE`.
+3. El procesador escribe la trama en `DATA_LO` y `DATA_HI` y escribe `1` en `CONTROL`.
+4. El CONTROL MMIO entrega la trama `{DATA_HI, DATA_LO}` al TX_SPI, espera `DONE_TX` y marca `DONE` en el registro `STATUS`.
+
+| Señal | Origen → Destino | Función |
+| --- | --- | --- |
+| `DATA_TX[63:0]` | SECUENCIADOR / CONTROL MMIO → TX_SPI | Trama de 64 bits que se va a enviar. |
+| `START_TX` | SECUENCIADOR / CONTROL MMIO → TX_SPI | Pulso que inicia la transmisión de una trama. |
+| `DONE_TX` | TX_SPI → CONTROL MMIO y SECUENCIADOR | Indica que la trama terminó de enviarse. |
+| `DONE_SEQ` | SECUENCIADOR → CONTROL MMIO | Indica que terminó la inicialización. |
+| `+bit` (`BIT_TICK`) | BIT_TICK_GEN → TX_SPI | Pulso que marca cada medio periodo de `SCLK`. |
+| `SDOUT` | TX_SPI → MAX7219 | Datos serie, bit más significativo primero. |
+| `SCLK` | TX_SPI → MAX7219 | Reloj serie; el MAX7219 lee el dato en el flanco de subida. |
+| `CS` | TX_SPI → MAX7219 | En bajo se reciben los bits; en el flanco de subida los chips cargan la palabra recibida. |
+
+### Consideraciones de diseño
+
+- **Trama de 64 bits:** cada MAX7219 recibe palabras de 16 bits y hay 4 módulos en cascada, por lo que cada trama tiene 4 × 16 = 64 bits.
+- **Ritmo de transmisión:** `BIT_TICK_GEN` genera un pulso cada `TICK_CYCLES = 10` ciclos de reloj. Cada bit necesita dos pulsos (uno para bajar `SCLK` y otro para subirlo); con el reloj de 27 MHz, `SCLK` queda en 27 MHz / 20 = 1,35 MHz.
+- **Máquinas de estado tipo Moore:** las salidas de cada máquina dependen solo del estado actual.
+- **Comandos de inicialización:** cada comando se repite en los cuatro módulos.
+
+| Comando | Palabra de 16 bits | Función |
+| --- | --- | --- |
+| P1 | `0x0C00` | Shutdown: pantalla apagada durante la configuración. |
+| P2 | `0x0F00` | Display Test desactivado. |
+| P3 | `0x0900` | Decode Mode: control directo de los LED. |
+| P4 | `0x0B07` | Scan Limit: 8 filas activas. |
+| P5 | `0x0A04` | Intensidad inicial. |
+| P6 – P13 | `0x0100` … `0x0800` | Limpian las 8 filas. |
+| P14 | `0x0C01` | Shutdown desactivado: pantalla encendida. |
+
+### Datapath
+
+<img src="diagramas/bloques/Datapath.png" width="700" alt="Datapath del TX_SPI y del secuenciador">
+
+**TX_SPI**
+
+| Bloque | Función |
+| --- | --- |
+| Registro de corrimiento de 64 bits | Con `INIT` carga `DATA_TX`; con `SH` se desplaza una posición a la izquierda. Su bit 63 sale por `SDOUT`. |
+| Contador `BIT_CNT` | Se reinicia con `INIT` y aumenta con `INC` cada vez que se envía un bit. |
+| Comparador | Activa `Z` cuando `BIT_CNT == 64`. |
+
+**SECUENCIADOR**
+
+| Bloque | Función |
+| --- | --- |
+| Contador `SEL` | Se reinicia con `Reset` y aumenta con `INC` después de cada comando enviado. |
+| Comparador | Activa `Z` cuando `SEL == 14`. |
+| MUX 14:1 | Entrega en `DATA_TX[63:0]` el comando `P[SEL]`. |
+
+> Cada bloque tiene su propia señal `Z`: la del TX_SPI viene de `BIT_CNT == 64` y la del SECUENCIADOR de `SEL == 14`.
+
+### Secuenciador
+
+#### Diagrama de flujo
+
+<img src="diagramas/flujo/Flujo%20de%20secuencia.png" width="350" alt="Diagrama de flujo de secuencia">
+
+1. Al iniciar, `SEL = 0` y `START_TX = 0`.
+2. Genera un pulso en `START_TX` para que el TX_SPI envíe el comando `P[SEL]`.
+3. Espera `DONE_TX = 1`.
+4. Incrementa `SEL`.
+5. Si `SEL == 14`, termina y activa `DONE_SEQ`; si no, vuelve al paso 2.
+
+#### Diagrama de estados
+
+<img src="diagramas/estados/Secuenciador.png" width="900" alt="Diagrama de estados del secuenciador">
+
+| Estado | Salidas | Transición |
+| --- | --- | --- |
+| `INI` | `Reset=1`, `INC=0`, `START_TX=0`, `DONE_SEQ=0` | Pasa a `PULSO`. |
+| `PULSO` | `Reset=0`, `INC=0`, `START_TX=1`, `DONE_SEQ=0` | Pasa a `ESPERA`. |
+| `ESPERA` | `Reset=0`, `INC=0`, `START_TX=0`, `DONE_SEQ=0` | Se queda mientras `DONE_TX=0`; con `DONE_TX=1` pasa a `SEL_INC`. |
+| `SEL_INC` | `Reset=0`, `INC=1`, `START_TX=0`, `DONE_SEQ=0` | Pasa a `CHECK`. |
+| `CHECK` | `Reset=0`, `INC=0`, `START_TX=0`, `DONE_SEQ=0` | Con `Z=0` vuelve a `PULSO`; con `Z=1` pasa a `FIN`. |
+| `FIN` | `Reset=0`, `INC=0`, `START_TX=0`, `DONE_SEQ=1` | Permanece en `FIN`. |
 
 
-### Diagrama de flujo
+### TX_SPI
 
-![Carpeta del diagrama de flujo](diagramas/flujo/)
+#### Diagrama de flujo
 
-Pendiente de incorporar el diagrama definitivo.
+<img src="diagramas/flujo/flujo%20de%20transmision.png" width="380" alt="Diagrama de flujo de transmisión">
 
-### Diagrama de bloques
+1. En reposo, `SCLK = 1`, `CS = 1` y `DONE_TX = 0`; se carga la trama en `DATA_TX` y `BIT_CNT = 0`.
+2. Espera `START_TX = 1`.
+3. Baja `CS`. `SDOUT` muestra siempre el bit 63 de `DATA_TX`.
+4. Si `BIT_CNT == 64`, sube `CS` para que los cuatro chips carguen su palabra, activa `DONE_TX` y vuelve al reposo.
+5. Si no, con un pulso de `+bit` baja `SCLK`.
+6. Con el siguiente `+bit` sube `SCLK` (el MAX7219 lee el bit), desplaza `DATA_TX` e incrementa `BIT_CNT`. Vuelve al paso 4.
 
-[Carpeta del diagrama de bloques](diagramas/bloques/)
+#### Diagrama de estados
 
-Pendiente de incorporar el diagrama definitivo.
+<img src="diagramas/estados/Transmisor.jpg" width="900" alt="Diagrama de estados del TX_SPI">
 
-### Máquinas de estados
+| Estado | Salidas | Transición |
+| --- | --- | --- |
+| `START` | `INIT=1`, `SH=0`, `INC=0`, `SCLK=1`, `CS=1`, `DONE=0` | Se queda mientras `START_TX=0`; con `START_TX=1` pasa a `CHECK`. |
+| `CHECK` | `INIT=0`, `SH=0`, `INC=0`, `SCLK=1`, `CS=0`, `DONE=0` | Con `Z=1` pasa a `END1`; con `Z=0` y `+bit=1` pasa a `SCLK0`; si no, se queda. |
+| `SCLK0` | `INIT=0`, `SH=0`, `INC=0`, `SCLK=0`, `CS=0`, `DONE=0` | Se queda mientras `+bit=0`; con `+bit=1` pasa a `SHIFT_INC`. |
+| `SHIFT_INC` | `INIT=0`, `SH=1`, `INC=1`, `SCLK=1`, `CS=0`, `DONE=0` | Pasa a `CHECK`. |
+| `END1` | `INIT=0`, `SH=0`, `INC=0`, `SCLK=1`, `CS=1`, `DONE=1` | Vuelve a `START`. |
 
-El diseño implementa tres máquinas de estados:
+### Control MMIO
 
-- Transmisor SPI.
-- Secuenciador de inicialización.
-- Controlador del periférico MMIO.
+Máquina de estados de 4 estados dentro de `peripheral_max7219.v`:
 
-![Diagramas de estados](diagramas/estados/)
+| Estado | Función | Transición |
+| --- | --- | --- |
+| `INIT` | El SECUENCIADOR controla el TX_SPI y envía la inicialización. | Con `DONE_SEQ=1` pasa a `IDLE`. |
+| `IDLE` | Espera una orden del procesador. | Si el procesador escribe `1` en `CONTROL`, copia `{DATA_HI, DATA_LO}` en la trama y pasa a `START`. |
+| `START` | Envía el pulso `START_TX` al TX_SPI. | Pasa a `WAIT_TX`. |
+| `WAIT_TX` | Espera a que el TX_SPI termine. | Con `DONE_TX=1` marca `DONE` y vuelve a `IDLE`. |
+
+`BUSY` (bit 0 de `STATUS`) vale 1 en todos los estados excepto `IDLE`.
 
 ### Diagramas de temporización
 
